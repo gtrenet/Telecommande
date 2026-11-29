@@ -293,6 +293,15 @@ nav button.active{color:var(--accent)}
       </div>
     </div>
     <div class="card">
+      <h3>Diagnostic</h3>
+      <div class="help" id="diagOut" style="margin-bottom:12px">…</div>
+      <div class="btns">
+        <button class="btn" id="dRefresh">Actualiser</button>
+        <button class="btn" id="dDirect">Test direct dans Chrome</button>
+      </div>
+      <p class="help" style="margin-bottom:0">« Test direct » ouvre la commande Info dans un onglet. Si le bandeau Info s'affiche sur la TV, le Player et le code sont bons : le blocage vient alors de Chrome.</p>
+    </div>
+    <div class="card">
       <h3>Confort</h3>
       <label class="field">Pause entre les chiffres d'une chaîne
         <select id="sDigitDelay">
@@ -474,7 +483,7 @@ function addressSpace(){
   const h = (state.settings.host || '').trim().replace(/^https?:\/\//,'').replace(/[:/].*$/,'').toLowerCase();
   return (h === 'localhost' || /^127\./.test(h)) ? 'loopback' : 'local';
 }
-let failStreak = 0;
+let failStreak = 0, lastError = '';
 async function rawSend(key, long){
   const url = buildUrl(key, long);
   const ctrl = new AbortController();
@@ -490,7 +499,7 @@ async function rawSend(key, long){
     if(e.name !== 'AbortError'){
       try{ const img = new Image(); img.referrerPolicy = 'no-referrer'; img.src = url + '&_=' + Date.now(); }catch(_){}
     }
-    failStreak++; setStatus(false);
+    lastError = `${e.name}: ${e.message}`; failStreak++; setStatus(false); renderDiag();
     if(failStreak === 1 || failStreak % 5 === 0){
       toast(e.name === 'AbortError' ? 'Le Player ne répond pas. Es-tu sur le Wi-Fi de la Freebox ?' : 'Envoi bloqué : vérifie l’adresse du Player et l’autorisation « réseau local ».', 4200);
     }
@@ -776,7 +785,32 @@ $('#sImportFile').addEventListener('change', async e => {
   e.target.value = '';
 });
 
-function renderAll(){ renderChannels(); renderApps(); renderSettings(); }
+
+/* ---------- Diagnostic ---------- */
+async function lnaState(){
+  if(!navigator.permissions) return 'non disponible';
+  for(const name of ['local-network-access','local-network']){
+    try{ const r = await navigator.permissions.query({name}); return r.state; }catch(e){}
+  }
+  return 'non géré par ce Chrome';
+}
+const STATE_FR = {granted:'autorisé ✓', denied:'refusé ✗', prompt:'pas encore demandé'};
+async function renderDiag(){
+  const el = $('#diagOut'); if(!el) return;
+  const m = navigator.userAgent.match(/Chrome\/(\d+)/);
+  const st = await lnaState();
+  el.innerHTML = `Version de Chrome : <b>${m ? m[1] : 'inconnue'}</b><br>`
+    + `Accès au réseau local : <b>${esc(STATE_FR[st] || st)}</b><br>`
+    + `Adresse visée : <b>${esc(buildUrl('info').replace(/code=[^&]*/,'code=••••••••'))}</b><br>`
+    + `Dernière erreur : <b>${esc(lastError || 'aucune')}</b>`;
+}
+$('#dRefresh').addEventListener('click', renderDiag);
+$('#dDirect').addEventListener('click', () => {
+  if(!state.settings.code.trim()){ toast('Saisis d’abord ton code.'); return; }
+  window.open(buildUrl('info'), '_blank', 'noopener');
+});
+
+function renderAll(){ renderChannels(); renderApps(); renderSettings(); renderDiag(); }
 renderAll();
 try{ const v = sessionStorage.getItem('view'); if(v) showView(v); }catch(e){}
 if(!state.settings.code) setStatus(null, 'Code à saisir');
