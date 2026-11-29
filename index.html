@@ -761,7 +761,14 @@ function renderSettings(){
   $('#sDigitDelay').value = String(s.digitDelay); $('#sHaptic').checked = !!s.haptic;
 }
 $('#sCode').addEventListener('input', e => { state.settings.code = e.target.value.replace(/\D/g,''); e.target.value = state.settings.code; save(); });
-$('#sHost').addEventListener('change', e => { state.settings.host = e.target.value.trim() || 'hd1.freebox.fr'; e.target.value = state.settings.host; save(); });
+$('#sHost').addEventListener('change', e => {
+  const v = e.target.value.trim();
+  if(/^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(v)){
+    toast('Ceci est une adresse MAC, pas une adresse IP. Il faut une adresse du type 192.168.1.12.', 5000);
+    e.target.value = state.settings.host; return;
+  }
+  state.settings.host = v || 'hd1.freebox.fr'; e.target.value = state.settings.host; save(); renderDiag();
+});
 $('#sDigitDelay').addEventListener('change', e => { state.settings.digitDelay = +e.target.value; save(); });
 $('#sHaptic').addEventListener('change', e => { state.settings.haptic = e.target.checked; save(); });
 $('#sTest').addEventListener('click', async () => {
