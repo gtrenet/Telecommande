@@ -20,7 +20,9 @@ demande une fois l'autorisation « Accéder aux appareils du réseau local ». T
 2. Ouvre l'adresse dans **Chrome** → menu ⋮ → **Ajouter à l'écran d'accueil** (ou « Installer l'application »).
 3. Dans l'appli : **Réglages** → saisis le **code télécommande réseau** (Player : Réglages → Système → Informations Freebox Player et Server).
 4. Touche **Tester** : accepte l'autorisation « réseau local ». Le bandeau Info doit apparaître sur la TV.
-5. Si rien ne se passe : remplace `hd1.freebox.fr` par l'adresse IP du Player (Freebox OS → Périphériques).
+5. Si rien ne se passe (notamment avec la Protection avancée d'Android) : remplace `hd1.freebox.fr` par l'adresse IP du Player (Freebox OS → Périphériques réseau), du type 192.168.1.12.
+6. Si Android affiche « Se connecter aux appareils à proximité ? » : Continuer → Autorisations → Appareils à proximité → Autoriser, puis recharger.
+7. Conseil : fixe l'IP du Player dans Freebox OS (bail DHCP statique) pour qu'elle ne change pas.
 
 ## Fonctions
 - Télécommande complète (appui long, répétition sur flèches/volume/chaînes, vibration).
