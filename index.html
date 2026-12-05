@@ -153,7 +153,16 @@ body.epure .clock b{font-size:42px}
 /* Mise en page complète / épurée */
 body.epure .full-only{display:none!important}
 body:not(.epure) .min-only{display:none!important}
-body.epure .dpad{width:min(84vw,300px);margin:22px auto 24px}
+body.epure .dpad{width:min(62vw,224px);margin:14px auto 14px}
+.microw{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:12px;margin-bottom:12px}
+.microw .k.recb{grid-column:1;height:64px;border-radius:28px;color:var(--danger)}
+.microw .k.recb svg{width:22px;height:22px}
+.microw .k.recb span{color:var(--text)}
+.mic{grid-column:3;height:64px;border-radius:28px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 40%,transparent);transition:transform .08s}
+.mic:active{transform:scale(.95)}
+.mic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mic.listening{background:var(--danger);color:#fff;animation:micpulse 1s ease-in-out infinite}
+@keyframes micpulse{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--danger) 25%,transparent)}}
 .favstrip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin:4px -2px 0;scrollbar-width:none}
 .favstrip::-webkit-scrollbar{display:none}
 .favstrip button{flex:0 0 auto;display:flex;align-items:center;gap:8px;background:var(--surface);box-shadow:var(--shadow);border-radius:999px;padding:6px 14px 6px 6px;font-size:14px;font-weight:600}
@@ -252,6 +261,11 @@ nav button.active{color:var(--accent)}
       <button class="k" data-key="back" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
       <button class="k" data-key="info">Info</button>
       <button class="k" data-key="epg">Guide</button>
+    </div>
+
+    <div class="microw min-only">
+      <button class="k recb" data-key="rec" aria-label="Enregistrer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/></svg></button>
+      <button class="mic" id="micBtn" aria-label="Commande vocale"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg><span id="micTxt">Parler</span></button>
     </div>
 
     <div class="rockers">
@@ -586,6 +600,76 @@ function bindKeys(root){
   });
 }
 bindKeys(document);
+
+/* ---------- Commande vocale ---------- */
+// Reconnaissance vocale de Chrome (le texte est transcrit par le service de Google), puis traduction en touches.
+const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const compact = t => norm(t).replace(/ /g, '');
+const NUM_WORDS = {zero:0,un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,'dix sept':17,'dix huit':18,'dix neuf':19,vingt:20,trente:30,quarante:40,cinquante:50};
+function wordsToDigits(t){
+  let out = ' ' + t + ' ';
+  for(const w of Object.keys(NUM_WORDS).sort((a,b) => b.length - a.length)) out = out.replace(new RegExp(' ' + w + ' ', 'g'), ` ${NUM_WORDS[w]} `);
+  return out.trim();
+}
+async function pressTimes(key, n){ for(let i = 0; i < n; i++){ await send(key); await sleep(400); } }
+function findByName(list, t){
+  const c = compact(t);
+  return list.filter(x => compact(x.name).length > 1 && c.includes(compact(x.name)))
+             .sort((a,b) => compact(b.name).length - compact(a.name).length)[0];
+}
+// Renvoie {label, run} ou null
+function parseVoice(raw){
+  const t = wordsToDigits(norm(raw));
+  const has = re => re.test(t);
+  const num = (t.match(/\b(\d{1,4})\b/) || [])[1];
+  const n = num ? Math.min(20, +num) : 3;
+  if(has(/\b(eteins|eteint|eteindre|allume|veille)\b/)) return {label:'Marche / veille', run:() => send('power')};
+  if(has(/\benregistr/)) return {label:'Enregistrement', run:() => send('rec')};
+  if(has(/\b(pause|lecture|reprend|reprends|play)\b/)) return {label:'Lecture / pause', run:() => send('play')};
+  if(has(/\b(avance|avancer)\b/)) return {label:'Avance rapide', run:() => send('fwd')};
+  if(has(/\b(recule|reculer|rembobine)\b/)) return {label:'Retour rapide', run:() => send('bwd')};
+  if(has(/\b(coupe|couper|mute|muet|silence|remets le son|remet le son)\b/)) return {label:'Muet', run:() => send('mute')};
+  if(has(/\b(monte|monter|augmente|plus fort)\b/)) return {label:`Volume + (${n})`, run:() => pressTimes('vol_inc', n)};
+  if(has(/\b(baisse|baisser|diminue|moins fort)\b/)) return {label:`Volume − (${n})`, run:() => pressTimes('vol_dec', n)};
+  if(has(/\bchaine (suivante|d apres)\b/)) return {label:'Chaîne suivante', run:() => send('prgm_inc')};
+  if(has(/\bchaine (precedente|d avant)\b/)) return {label:'Chaîne précédente', run:() => send('prgm_dec')};
+  if(has(/\b(accueil|menu)\b/)) return {label:'Accueil', run:() => send('home')};
+  if(has(/\bretour\b/)) return {label:'Retour', run:() => send('back')};
+  if(has(/\b(guide|programme)\b/)) return {label:'Guide', run:() => send('epg')};
+  // Applis puis chaînes favorites, par leur nom
+  const app = findByName(state.apps, t);
+  if(app) return {label:`Appli ${app.name}`, run:() => runApp(app)};
+  const ch = findByName(state.channels, t.replace(/\b(mets|met|mettre|lance|ouvre|va sur|zappe sur|la|le|sur)\b/g, ' '));
+  if(ch) return {label:`${ch.name} (${ch.num})`, run:() => zap(ch)};
+  if(num) return {label:`Chaîne ${num}`, run:() => zap({name:`chaîne ${num}`, num})};
+  if(has(/\b(tele|tv|direct)\b/)) return {label:'TV en direct', run:() => send('tv')};
+  return null;
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function micState(on){ const b = $('#micBtn'); if(!b) return; b.classList.toggle('listening', on); $('#micTxt').textContent = on ? 'J’écoute…' : 'Parler'; }
+function startVoice(){
+  if(!SR){ toast('La commande vocale n’est pas disponible dans ce navigateur. Utilise Chrome.', 4000); return; }
+  if(rec){ try{ rec.abort(); }catch(e){} rec = null; micState(false); return; }
+  haptic();
+  rec = new SR(); rec.lang = 'fr-FR'; rec.interimResults = false; rec.maxAlternatives = 3;
+  let handled = false;
+  rec.onresult = e => {
+    handled = true;
+    const alts = [...e.results[0]].map(a => a.transcript);
+    let cmd = null, heard = alts[0];
+    for(const a of alts){ cmd = parseVoice(a); if(cmd){ heard = a; break; } }
+    if(cmd){ toast(`« ${heard} » → ${cmd.label}`, 2500); cmd.run(); }
+    else toast(`« ${heard} » : je n’ai pas compris.`, 3500);
+  };
+  rec.onerror = e => {
+    handled = true;
+    toast(e.error === 'not-allowed' ? 'Micro refusé. Autorise le micro pour ce site dans Chrome.' : e.error === 'no-speech' ? 'Je n’ai rien entendu.' : `Erreur micro : ${e.error}`, 3500);
+  };
+  rec.onend = () => { rec = null; micState(false); if(!handled) toast('Je n’ai rien entendu.'); };
+  try{ rec.start(); micState(true); }catch(e){ rec = null; micState(false); toast('Impossible de démarrer le micro.'); }
+}
+$('#micBtn').addEventListener('click', startVoice);
 
 /* ---------- Heure ---------- */
 function tick(){
