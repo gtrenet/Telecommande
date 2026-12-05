@@ -254,22 +254,15 @@ nav button.active{color:var(--accent)}
       <button class="k" data-key="epg">Guide</button>
     </div>
 
-    <div class="row r4" id="volPresets">
-      <button class="k vp" data-key="mute" aria-label="Muet"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button>
-      <button class="k vp" data-vol="a" aria-label="Volume niveau 1"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/></svg><span>15</span></button>
-      <button class="k vp" data-vol="b" aria-label="Volume niveau 2"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/></svg><span>30</span></button>
-      <button class="k vp" data-vol="c" aria-label="Volume niveau 3"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 9.5a3.5 3.5 0 0 1 0 5"/><path d="M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>50</span></button>
-    </div>
-
     <div class="rockers">
       <div class="rocker">
         <button data-key="vol_inc" data-hold="repeat" aria-label="Volume plus">+</button>
-        <span class="vol-est" id="volEst">Vol</span>
+        <span>Vol</span>
         <button data-key="vol_dec" data-hold="repeat" aria-label="Volume moins">−</button>
       </div>
       <div class="mid">
         <button class="k" id="openNumpad"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="1"/><circle cx="12" cy="6" r="1"/><circle cx="18" cy="6" r="1"/><circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/><circle cx="12" cy="18" r="1"/></svg>123</button>
-        <button class="k" data-key="swap" aria-label="Chaîne précédente"><svg viewBox="0 0 24 24"><path d="M17 3l4 4-4 4"/><path d="M21 7H8"/><path d="M7 21l-4-4 4-4"/><path d="M3 17h13"/></svg></button>
+        <button class="k" data-key="mute" aria-label="Couper le son"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button>
       </div>
       <div class="rocker">
         <button data-key="prgm_inc" data-hold="repeat" aria-label="Chaîne suivante">⌃</button>
@@ -332,19 +325,6 @@ nav button.active{color:var(--accent)}
         <button data-layout="epure">Épuré</button>
       </div>
       <p class="help" style="margin:0">Épuré : l'heure en grand, l'essentiel des touches, le volume prédéfini et tes chaînes favorites en bas. Toutes les autres touches restent en mode Complet.</p>
-    </div>
-    <div class="card">
-      <h3>Volume prédéfini</h3>
-      <div class="btns">
-        <label class="field" style="flex:1">Bouton 1<select id="sVolA"></select></label>
-        <label class="field" style="flex:1">Bouton 2<select id="sVolB"></select></label>
-        <label class="field" style="flex:1">Bouton 3<select id="sVolC"></select></label>
-      </div>
-      <label class="field">Nombre d'appuis sur « + » pour monter de 10 niveaux
-        <select id="sVolPer10"></select>
-      </label>
-      <button class="btn block" id="sVolTest">Régler sur le niveau 10 pour vérifier</button>
-      <p class="help" style="margin-bottom:0">Le Player ne sait pas recevoir « mets le volume au niveau 30 ». L'app baisse donc d'abord le son à zéro, puis remonte du bon nombre d'appuis (quelques secondes). Pour régler le nombre d'appuis : touche le bouton ci-dessus et regarde la barre de volume sur la TV. Elle doit indiquer 10. Sinon, change le nombre et réessaie.</p>
     </div>
     <div class="card">
       <h3>Diagnostic</h3>
@@ -480,7 +460,7 @@ const APP_PRESETS = [
   {name:'France.tv', color:'#8e4ec6'}, {name:'Replay', color:'#f76b15'}
 ];
 const DEFAULTS = {
-  settings:{code:'', host:'hd1.freebox.fr', digitDelay:300, haptic:true, layout:'full', volA:15, volB:30, volC:50, volPer10:5},
+  settings:{code:'', host:'hd1.freebox.fr', digitDelay:300, haptic:true, layout:'full'},
   channels:[
     {id:'c1',name:'TF1',num:'1',color:'#0090ff'},
     {id:'c2',name:'France 2',num:'2',color:'#e5484d'},
@@ -572,7 +552,6 @@ function send(key, {long=false}={}){
     return Promise.resolve(false);
   }
   if(recording) recordStep(key, long);
-  if(!volBusy && volEst !== null && (key === 'vol_inc' || key === 'vol_dec')){ volEst = null; showVolEst(); }
   queue = queue.then(() => rawSend(key, long));
   return queue;
 }
@@ -607,46 +586,6 @@ function bindKeys(root){
   });
 }
 bindKeys(document);
-
-/* ---------- Volume prédéfini ---------- */
-// Le Player ne reçoit que +/− : on descend à zéro puis on remonte du bon nombre d'appuis.
-let volEst = null, volBusy = false;
-const VOL_GAP = 70;
-function showVolEst(){ $('#volEst').textContent = volEst === null ? 'Vol' : `Vol ${volEst}`; }
-async function pressN(key, n){
-  for(let i = 0; i < n; i++){
-    const ok = await send(key);
-    if(ok === false) return false;
-    await sleep(VOL_GAP);
-  }
-  return true;
-}
-async function setVolume(pct){
-  if(volBusy) return;
-  if(!state.settings.code.trim()){ send('vol_dec'); return; }
-  volBusy = true; haptic();
-  const per10 = state.settings.volPer10;
-  toast(`Volume → niveau ${pct}…`, 2500);
-  try{
-    if(!await pressN('vol_dec', per10 * 10 + 3)) return;
-    if(!await pressN('vol_inc', Math.round(pct / 10 * per10))) return;
-    volEst = pct; showVolEst();
-    toast(`Volume au niveau ${pct} ✓`, 1500);
-  }finally{ volBusy = false; }
-}
-async function stepVolume(dir){
-  if(volBusy) return;
-  volBusy = true; haptic();
-  try{
-    if(await pressN(dir > 0 ? 'vol_inc' : 'vol_dec', state.settings.volPer10) && volEst !== null){
-      volEst = Math.max(0, Math.min(100, volEst + dir * 10)); showVolEst();
-    }
-  }finally{ volBusy = false; }
-}
-$$('[data-vol]').forEach(b => b.addEventListener('click', () => setVolume(state.settings['vol' + b.dataset.vol.toUpperCase()])));
-function renderVolButtons(){
-  for(const k of ['a','b','c']) $(`[data-vol=${k}] span`).textContent = state.settings['vol' + k.toUpperCase()];
-}
 
 /* ---------- Heure ---------- */
 function tick(){
@@ -880,20 +819,8 @@ function renderSettings(){
   const s = state.settings;
   $('#sCode').value = s.code; $('#sHost').value = s.host;
   $('#sDigitDelay').value = String(s.digitDelay); $('#sHaptic').checked = !!s.haptic;
-  $('#sVolA').value = String(s.volA); $('#sVolB').value = String(s.volB); $('#sVolC').value = String(s.volC); $('#sVolPer10').value = String(s.volPer10);
-  renderVolButtons(); applyLayout();
+  applyLayout();
 }
-{
-  const pcts = []; for(let v = 5; v <= 100; v += 5) pcts.push(`<option value="${v}">Niveau ${v}</option>`);
-  $('#sVolA').innerHTML = $('#sVolB').innerHTML = $('#sVolC').innerHTML = pcts.join('');
-  const n = []; for(let v = 1; v <= 10; v++) n.push(`<option value="${v}">${v} appui${v>1?'s':''}</option>`);
-  $('#sVolPer10').innerHTML = n.join('');
-}
-$('#sVolA').addEventListener('change', e => { state.settings.volA = +e.target.value; save(); renderVolButtons(); });
-$('#sVolB').addEventListener('change', e => { state.settings.volB = +e.target.value; save(); renderVolButtons(); });
-$('#sVolC').addEventListener('change', e => { state.settings.volC = +e.target.value; save(); renderVolButtons(); });
-$('#sVolPer10').addEventListener('change', e => { state.settings.volPer10 = +e.target.value; save(); });
-$('#sVolTest').addEventListener('click', () => setVolume(10));
 $('#sCode').addEventListener('input', e => { state.settings.code = e.target.value.replace(/\D/g,''); e.target.value = state.settings.code; save(); });
 $('#sHost').addEventListener('change', e => {
   const v = e.target.value.trim();
