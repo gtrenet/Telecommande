@@ -172,6 +172,12 @@ body.epure .dpad{width:min(62vw,224px);margin:14px auto 14px}
 .seg button{padding:10px;border-radius:9px;font-weight:600;font-size:15px;color:var(--muted)}
 .seg button.on{background:var(--accent);color:var(--accent-ink)}
 
+/* Bulle d'aide (appui long) */
+.tip{position:fixed;z-index:30;max-width:240px;padding:10px 14px;border-radius:14px;background:var(--text);color:var(--bg);font-size:14px;font-weight:600;line-height:1.3;text-align:center;pointer-events:none;opacity:0;transform:translate(-50%,-100%) translateY(6px) scale(.92);transition:opacity .18s ease,transform .25s cubic-bezier(.34,1.56,.64,1);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.tip.show{opacity:1;transform:translate(-50%,-100%) translateY(-10px) scale(1)}
+.tip::after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px}
+.tip small{display:block;font-weight:500;opacity:.75;font-size:12.5px;margin-top:2px}
+
 /* Navigation */
 nav{
   position:fixed;left:0;right:0;bottom:0;z-index:5;
@@ -373,7 +379,7 @@ nav button.active svg{filter:drop-shadow(0 0 8px var(--accent))}
       <button data-key="blue" style="background:#3e63dd" aria-label="Bleu"></button>
     </div>
     <div class="favstrip min-only" id="favStrip" aria-label="Chaînes favorites"></div>
-    <p class="hint full-only" style="text-align:center">Appui long = appui long sur la vraie télécommande. Les flèches, le volume et les chaînes se répètent si tu restes appuyé.</p>
+    <p class="hint full-only" style="text-align:center">Appui long sur un bouton = bulle d'aide. Les flèches, le volume et les chaînes se répètent si tu restes appuyé.</p>
   </section>
 
   <!-- CHAÎNES -->
@@ -524,6 +530,7 @@ nav button.active svg{filter:drop-shadow(0 0 8px var(--accent))}
 </div>
 
 <div class="toast" id="toast"></div>
+<div class="tip" id="tip" role="tooltip"></div>
 
 <script>
 (() => {
@@ -645,6 +652,42 @@ function haptic(){ if(state.settings.haptic && navigator.vibrate) try{ navigator
 
 /* ---------- Gestion des appuis (court / long / répétition) ---------- */
 const LONG_MS = 550, REPEAT_DELAY = 420, REPEAT_EVERY = 170;
+/* ---------- Bulles d'aide : appui long = explication du bouton ---------- */
+const TIPS = {
+  power:['Marche / veille','Allume ou met le Player en veille'], back:['Retour','Revient à l’écran précédent'],
+  home:['Accueil','Ouvre le menu Free'], tv:['TV','Revient à la télé en direct'], ok:['OK','Valide la sélection'],
+  up:['Haut','Reste appuyé pour répéter'], down:['Bas','Reste appuyé pour répéter'], left:['Gauche','Reste appuyé pour répéter'], right:['Droite','Reste appuyé pour répéter'],
+  vol_inc:['Volume +','Reste appuyé pour monter vite'], vol_dec:['Volume −','Reste appuyé pour baisser vite'],
+  prgm_inc:['Chaîne suivante','Reste appuyé pour défiler'], prgm_dec:['Chaîne précédente','Reste appuyé pour défiler'],
+  mute:['Muet','Coupe ou remet le son'], rec:['Enregistrer','Enregistre le programme en cours'],
+  info:['Info','Affiche le bandeau du programme'], epg:['Guide','Ouvre le guide des programmes'], list:['Liste','Liste des chaînes'],
+  play:['Lecture / pause',''], fwd:['Avance rapide',''], bwd:['Retour rapide',''], next:['Suivant',''], prev:['Précédent',''],
+  red:['Touche rouge',''], green:['Touche verte',''], yellow:['Touche jaune',''], blue:['Touche bleue',''], swap:['Chaîne précédente','Revient à la dernière chaîne regardée']
+};
+let tipT;
+function showTip(el, title, sub){
+  if(!title) return;
+  const t = $('#tip'), r = el.getBoundingClientRect();
+  t.innerHTML = esc(title) + (sub ? `<small>${esc(sub)}</small>` : '');
+  const x = Math.min(window.innerWidth - 130, Math.max(130, r.left + r.width / 2));
+  t.style.left = x + 'px'; t.style.top = Math.max(70, r.top) + 'px';
+  t.classList.add('show'); haptic();
+  clearTimeout(tipT);
+}
+function hideTip(delay = 1200){ clearTimeout(tipT); tipT = setTimeout(() => $('#tip').classList.remove('show'), delay); }
+function keyTip(btn, key){
+  const d = TIPS[key] || (/^\d$/.test(key) ? [`Chiffre ${key}`, ''] : [btn.getAttribute('aria-label') || key, '']);
+  showTip(btn, d[0], d[1]);
+}
+// Appui long sur les boutons sans touche (micro, 123, chaînes favorites) : bulle, et le clic qui suit est ignoré
+function bindTip(el, getTip){
+  let t, shown = false;
+  el.addEventListener('pointerdown', () => { shown = false; t = setTimeout(() => { shown = true; const [a, b] = getTip(); showTip(el, a, b); }, LONG_MS); });
+  const stop = () => { clearTimeout(t); if(shown) hideTip(); };
+  el.addEventListener('pointerup', stop); el.addEventListener('pointerleave', stop); el.addEventListener('pointercancel', stop);
+  el.addEventListener('click', e => { if(shown){ e.stopImmediatePropagation(); e.preventDefault(); shown = false; } }, true);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
 function bindKeys(root){
   $$('[data-key]', root).forEach(btn => {
     if(btn.dataset.bound) return; btn.dataset.bound = '1';
@@ -654,14 +697,15 @@ function bindKeys(root){
       e.preventDefault(); active = true; fired = false; btn.classList.add('pressed'); haptic();
       if(repeat){
         send(key); fired = true;
-        longT = setTimeout(() => { repT = setInterval(() => { send(key); }, REPEAT_EVERY); }, REPEAT_DELAY);
+        longT = setTimeout(() => { keyTip(btn, key); repT = setInterval(() => { send(key); }, REPEAT_EVERY); }, REPEAT_DELAY);
       }else{
-        longT = setTimeout(() => { fired = true; haptic(); send(key, {long:true}); }, LONG_MS);
+        // appui long = bulle d'aide, aucune commande envoyée
+        longT = setTimeout(() => { fired = true; keyTip(btn, key); }, LONG_MS);
       }
     };
     const end = e => {
       if(!active) return; active = false;
-      clearTimeout(longT); clearInterval(repT); btn.classList.remove('pressed');
+      clearTimeout(longT); clearInterval(repT); btn.classList.remove('pressed'); hideTip();
       if(!fired && e.type !== 'pointercancel') send(key);
     };
     btn.addEventListener('pointerdown', start);
@@ -742,6 +786,7 @@ function startVoice(){
   try{ rec.start(); micState(true); }catch(e){ rec = null; micState(false); toast('Impossible de démarrer le micro.'); }
 }
 $('#micBtn').addEventListener('click', startVoice);
+bindTip($('#micBtn'), () => ['Commande vocale', 'Touche puis dis par ex. « mets la 6 », « pause », « monte le son »']);
 
 /* ---------- Heure ---------- */
 function tick(){
@@ -762,7 +807,11 @@ $$('#sLayout button').forEach(b => b.addEventListener('click', () => { state.set
 function renderFavStrip(){
   const el = $('#favStrip');
   el.innerHTML = state.channels.map(c => `<button data-id="${c.id}"><span class="badge" style="background:${esc(c.color)}">${esc(c.num)}</span>${esc(c.name)}</button>`).join('');
-  $$('button', el).forEach(b => b.addEventListener('click', () => zap(state.channels.find(x => x.id === b.dataset.id))));
+  $$('button', el).forEach(b => {
+    const c = state.channels.find(x => x.id === b.dataset.id);
+    bindTip(b, () => [c.name, `Chaîne ${c.num}`]);
+    b.addEventListener('click', () => zap(c));
+  });
 }
 
 /* ---------- Navigation ---------- */
@@ -780,6 +829,7 @@ function openSheet(el){ closeSheet(); openSheetEl = el; el.classList.add('open')
 function closeSheet(){ if(openSheetEl) openSheetEl.classList.remove('open'); openSheetEl = null; $('#scrim').classList.remove('open'); }
 $('#scrim').addEventListener('click', closeSheet);
 $('#openNumpad').addEventListener('click', () => openSheet($('#numpadSheet')));
+bindTip($('#openNumpad'), () => ['Pavé numérique', 'Pour taper un numéro de chaîne']);
 
 function renderSwatches(container, selected, onPick){
   container.innerHTML = COLORS.map(c => `<button type="button" style="background:${c}" data-c="${c}" class="${c===selected?'sel':''}" aria-label="Couleur"></button>`).join('');
