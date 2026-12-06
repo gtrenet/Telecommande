@@ -1,0 +1,1072 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Télécommande TV (démo design)</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Télécommande pour Freebox Player Revolution, avec chaînes et applis favorites.">
+<meta name="theme-color" content="#111216" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f4f7" media="(prefers-color-scheme: light)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f4f4f7; --surface:#ffffff; --surface-2:#ececf1; --line:#dcdce3;
+  --text:#16171c; --muted:#6b6d78; --accent:#6c5ce7; --accent-ink:#fff;
+  --danger:#e5484d; --ok:#30a46c;
+  --shadow:0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.06);
+  --radius:18px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#111216; --surface:#1b1c22; --surface-2:#24252d; --line:#2e2f38;
+    --text:#f1f1f4; --muted:#8d8f9c; --accent:#8b7dff; --accent-ink:#0f0d1f;
+    --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 6px 18px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none;
+  display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top);
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+input,select{font:inherit;color:var(--text)}
+svg{display:block}
+
+/* En-tête */
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}
+header h1{font-size:20px;font-weight:700;margin:0;letter-spacing:-.01em}
+.status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted);transition:background .2s}
+.dot.ok{background:var(--ok)} .dot.err{background:var(--danger)}
+
+main{flex:1;overflow-y:auto;padding:6px 16px 110px}
+.view{display:none;max-width:440px;margin:0 auto}
+.view.active{display:block}
+
+/* Boutons de la télécommande */
+.k{
+  background:var(--surface);border-radius:16px;box-shadow:var(--shadow);
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  min-height:56px;font-size:13px;font-weight:600;color:var(--text);
+  transition:transform .08s ease, background .15s;
+}
+.k:active,.k.pressed{transform:scale(.94);background:var(--surface-2)}
+.k svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.k.power{color:var(--danger)}
+.k small{font-size:11px;color:var(--muted);font-weight:500}
+.row{display:grid;gap:10px;margin-bottom:12px}
+.r4{grid-template-columns:repeat(4,1fr)}
+.r3{grid-template-columns:repeat(3,1fr)}
+.r6{grid-template-columns:repeat(6,1fr)}
+.r6 .k{min-height:48px}
+.r6 .k svg{width:20px;height:20px}
+
+/* Pavé directionnel */
+.dpad{
+  position:relative;width:min(78vw,268px);aspect-ratio:1;margin:18px auto 20px;
+  border-radius:50%;background:var(--surface);box-shadow:var(--shadow);
+}
+.dpad button{position:absolute;display:flex;align-items:center;justify-content:center;color:var(--muted);border-radius:30%}
+.dpad button:active,.dpad button.pressed{color:var(--accent)}
+.dpad svg{width:30px;height:30px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dpad .up{top:2%;left:30%;width:40%;height:28%}
+.dpad .down{bottom:2%;left:30%;width:40%;height:28%}
+.dpad .left{left:2%;top:30%;width:28%;height:40%}
+.dpad .right{right:2%;top:30%;width:28%;height:40%}
+.dpad .okb{
+  top:30%;left:30%;width:40%;height:40%;border-radius:50%;
+  background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:18px;letter-spacing:.04em;
+  box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 40%,transparent);transition:transform .08s;
+}
+.dpad .okb:active,.dpad .okb.pressed{transform:scale(.93);color:var(--accent-ink)}
+
+/* Bascules volume / chaîne */
+.rockers{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:12px;margin-bottom:14px;align-items:stretch}
+.rocker{background:var(--surface);border-radius:28px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+.rocker button{flex:1;min-height:64px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:500}
+.rocker button:active,.rocker button.pressed{background:var(--surface-2)}
+.rocker span{font-size:11px;color:var(--muted);text-align:center;letter-spacing:.08em;text-transform:uppercase}
+.mid{display:flex;flex-direction:column;gap:10px}
+.mid .k{flex:1}
+
+.colors{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.colors button{height:30px;border-radius:12px;box-shadow:var(--shadow);transition:transform .08s}
+.colors button:active,.colors button.pressed{transform:scale(.92)}
+
+/* Cartes (chaînes / applis) */
+.section-head{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 12px}
+.section-head h2{font-size:17px;margin:0}
+.chip{background:var(--surface-2);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600}
+.chip.accent{background:var(--accent);color:var(--accent-ink)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{
+  position:relative;background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);
+  padding:12px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;min-height:108px;
+  transition:transform .08s;
+}
+.tile:active{transform:scale(.95)}
+.badge{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;color:#fff;letter-spacing:-.02em}
+.tile .name{font-size:13px;font-weight:600;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tile .num{font-size:12px;color:var(--muted)}
+.tile.add{background:transparent;box-shadow:none;border:1.5px dashed var(--line);color:var(--muted);justify-content:center}
+.tile .edit-dot{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:var(--surface-2);display:none;align-items:center;justify-content:center}
+.editing .tile .edit-dot{display:flex}
+.editing .tile:not(.add){animation:wiggle .35s ease-in-out infinite alternate}
+@keyframes wiggle{from{transform:rotate(-1deg)}to{transform:rotate(1deg)}}
+.empty{color:var(--muted);text-align:center;padding:30px 10px;font-size:14px}
+.hint{color:var(--muted);font-size:13px;margin:14px 4px}
+
+/* Réglages */
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 10px;font-size:15px}
+label.field{display:block;margin-bottom:12px;font-size:13px;color:var(--muted)}
+label.field input,label.field select{
+  display:block;width:100%;margin-top:6px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+  background:var(--bg);font-size:16px;-webkit-user-select:text;user-select:text;
+}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border-radius:12px;background:var(--surface-2);font-weight:600;font-size:15px}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--danger)}
+.btn.block{width:100%}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btns .btn{flex:1}
+.switch{display:flex;align-items:center;justify-content:space-between;padding:6px 0;font-size:15px}
+.switch input{width:46px;height:26px;accent-color:var(--accent)}
+.help{font-size:13.5px;color:var(--muted);line-height:1.5}
+.help b{color:var(--text)}
+.help ol{padding-left:20px;margin:6px 0}
+
+/* Heure */
+.clock{display:flex;flex-direction:column;line-height:1.05}
+.clock b{font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.clock small{font-size:13px;color:var(--muted);font-weight:500}
+body.epure .clock b{font-size:42px}
+/* Volume prédéfini */
+.k.vp{min-height:46px;font-size:15px}
+.rocker span.vol-est{font-variant-numeric:tabular-nums}
+/* Mise en page complète / épurée */
+body.epure .full-only{display:none!important}
+body:not(.epure) .min-only{display:none!important}
+body.epure .dpad{width:min(62vw,224px);margin:14px auto 14px}
+.microw{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:12px;margin-bottom:12px}
+.microw .k.recb{grid-column:1;height:64px;border-radius:28px;color:var(--danger)}
+.microw .k.recb svg{width:22px;height:22px}
+.microw .k.recb span{color:var(--text)}
+.mic{grid-column:3;height:64px;border-radius:28px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 40%,transparent);transition:transform .08s}
+.mic:active{transform:scale(.95)}
+.mic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mic.listening{background:var(--danger);color:#fff;animation:micpulse 1s ease-in-out infinite}
+@keyframes micpulse{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--danger) 25%,transparent)}}
+.favstrip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin:4px -2px 0;scrollbar-width:none}
+.favstrip::-webkit-scrollbar{display:none}
+.favstrip button{flex:0 0 auto;display:flex;align-items:center;gap:8px;background:var(--surface);box-shadow:var(--shadow);border-radius:999px;padding:6px 14px 6px 6px;font-size:14px;font-weight:600}
+.favstrip .badge{width:30px;height:30px;border-radius:50%;font-size:13px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{padding:10px;border-radius:9px;font-weight:600;font-size:15px;color:var(--muted)}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+
+/* Navigation */
+nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:5;
+  background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);
+  padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--muted);padding:4px 0;border-radius:12px}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav button.active{color:var(--accent)}
+
+/* Feuilles (bottom sheets) */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{
+  position:fixed;left:0;right:0;bottom:0;z-index:11;max-height:88vh;overflow-y:auto;
+  background:var(--surface);border-radius:24px 24px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));
+  transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);max-width:520px;margin:0 auto;
+}
+.sheet.open{transform:none}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet h3{margin:0 0 14px;font-size:18px}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.numpad .k{min-height:62px;font-size:24px;font-weight:600;background:var(--surface-2);box-shadow:none}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 14px}
+.swatches button{width:34px;height:34px;border-radius:50%;outline-offset:3px}
+.swatches button.sel{outline:2.5px solid var(--text)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.steps{list-style:none;padding:0;margin:0 0 12px}
+.steps li{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg);border-radius:12px;margin-bottom:6px;font-size:14px}
+.steps li .kname{flex:1;font-weight:600}
+.steps li input{width:74px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);font-size:14px}
+.steps li button{width:30px;height:30px;border-radius:8px;color:var(--muted)}
+.stepadd{display:flex;gap:8px;margin-bottom:14px}
+.stepadd select{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+
+/* Bandeau d'enregistrement + toast */
+.recbar{
+  position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:6;
+  background:var(--danger);color:#fff;border-radius:16px;padding:10px 12px 10px 16px;
+  display:none;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(229,72,77,.35);max-width:520px;margin:0 auto;
+}
+.recbar.on{display:flex}
+.recbar .txt{flex:1;font-size:14px;font-weight:600}
+.recbar .pulse{width:10px;height:10px;border-radius:50%;background:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.recbar button{background:rgba(255,255,255,.2);border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px;color:#fff}
+.toast{
+  position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-150%);z-index:20;
+  background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;
+  max-width:calc(100vw - 32px);transition:transform .25s;text-align:center;
+}
+.toast.show{transform:translate(-50%,0)}
+
+/* ===================== DÉMO : design moderne animé ===================== */
+:root{--accent:#7c6cff;--accent2:#22d3ee;--glass:rgba(255,255,255,.06);--glass-line:rgba(255,255,255,.10)}
+@media (prefers-color-scheme: light){:root{--glass:rgba(255,255,255,.7);--glass-line:rgba(20,20,40,.08)}}
+body{background:radial-gradient(120% 80% at 50% -10%,#1d1b3a 0%,#0c0d14 55%,#08090d 100%) fixed;overflow-x:hidden}
+@media (prefers-color-scheme: light){body{background:radial-gradient(120% 80% at 50% -10%,#e9e6ff 0%,#f4f4f8 60%) fixed}}
+/* aurore animée en fond */
+.aurora{position:fixed;inset:-20%;z-index:-1;pointer-events:none;filter:blur(70px);opacity:.38}
+.aurora i{position:absolute;width:46vmax;height:46vmax;border-radius:50%;mix-blend-mode:screen;animation:drift 18s ease-in-out infinite alternate}
+.aurora i:nth-child(1){background:#6c5ce7;left:-5%;top:0}
+.aurora i:nth-child(2){background:#0ea5e9;right:-10%;top:25%;animation-duration:22s;animation-delay:-6s}
+.aurora i:nth-child(3){background:#d946ef;left:20%;bottom:-15%;animation-duration:26s;animation-delay:-12s;opacity:.6}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8vmax,-6vmax) scale(1.15)}100%{transform:translate(-6vmax,6vmax) scale(.9)}}
+@media (prefers-color-scheme: light){.aurora{opacity:.35}.aurora i{mix-blend-mode:multiply}}
+/* verre dépoli */
+.k,.rocker,.dpad,.favstrip button,.card,.tile{background:var(--glass)!important;border:1px solid var(--glass-line);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+/* appui « ressort » + onde */
+.k,.rocker button,.favstrip button,.mic{position:relative;overflow:hidden;transition:transform .35s cubic-bezier(.34,1.56,.64,1),background .2s}
+.k:active,.k.pressed,.favstrip button:active{transform:scale(.9)}
+.dpad button{overflow:hidden;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.ripple{position:absolute;border-radius:50%;pointer-events:none;background:currentColor;opacity:.22;transform:scale(0);animation:ripple .55s ease-out forwards}
+@keyframes ripple{to{transform:scale(1);opacity:0}}
+/* pavé central : anneau lumineux */
+.dpad{background:conic-gradient(from 0deg,rgba(124,108,255,.18),rgba(34,211,238,.12),rgba(217,70,239,.16),rgba(124,108,255,.18))!important}
+.dpad::before{content:"";position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(from var(--a,0deg),transparent 0 70%,rgba(124,108,255,.9) 85%,transparent);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:spin 6s linear infinite;pointer-events:none}
+@property --a{syntax:'<angle>';initial-value:0deg;inherits:false}
+@keyframes spin{to{--a:360deg}}
+.dpad .okb{background:linear-gradient(135deg,var(--accent),#a855f7 60%,var(--accent2))!important;color:#fff!important;box-shadow:0 0 0 0 rgba(124,108,255,.5),0 10px 30px rgba(124,108,255,.45);animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 0 10px rgba(124,108,255,0),0 10px 34px rgba(124,108,255,.6)}}
+.dpad .okb:active,.dpad .okb.pressed{transform:scale(.88)!important}
+.dpad button:not(.okb):active svg,.dpad button.pressed:not(.okb) svg{color:var(--accent2);filter:drop-shadow(0 0 8px var(--accent2));transform:scale(1.25)}
+.dpad svg{transition:transform .25s cubic-bezier(.34,1.56,.64,1),filter .2s}
+/* micro dégradé + ondes */
+.mic{background:linear-gradient(135deg,var(--accent),#a855f7 55%,var(--accent2))!important;background-size:200% 200%!important;animation:sheen 6s ease infinite;color:#fff!important}
+@keyframes sheen{50%{background-position:100% 50%}}
+.mic .waves{display:none;gap:3px;align-items:center;height:22px}
+.mic .waves b{width:4px;border-radius:2px;background:#fff;animation:wave .9s ease-in-out infinite}
+.mic .waves b:nth-child(2){animation-delay:-.7s}.mic .waves b:nth-child(3){animation-delay:-.4s}.mic .waves b:nth-child(4){animation-delay:-.2s}.mic .waves b:nth-child(5){animation-delay:-.55s}
+@keyframes wave{0%,100%{height:5px}50%{height:22px}}
+.mic.listening{background:linear-gradient(135deg,#ef4444,#f97316)!important}
+.mic.listening svg{display:none}.mic.listening .waves{display:flex}
+/* bouton rouge qui pulse doucement */
+.microw .k.recb svg circle{transform-origin:center;animation:recpulse 2.4s ease-in-out infinite}
+@keyframes recpulse{50%{transform:scale(.8);opacity:.75}}
+/* heure : chiffres qui glissent */
+.clock b{display:flex;overflow:hidden}
+.clock b span{display:inline-block;animation:digitIn .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes digitIn{from{transform:translateY(60%);opacity:0;filter:blur(4px)}to{transform:none;opacity:1;filter:none}}
+.clock b .colon{animation:blink 2s steps(1) infinite;padding:0 1px}
+@keyframes blink{50%{opacity:.35}}
+.clock b{background:linear-gradient(90deg,#fff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (prefers-color-scheme: light){.clock b{background:linear-gradient(90deg,#16171c,#6c5ce7);-webkit-background-clip:text;background-clip:text}}
+.dot.ok{box-shadow:0 0 0 0 rgba(48,164,108,.6);animation:dotpulse 2s infinite}
+@keyframes dotpulse{70%{box-shadow:0 0 0 8px rgba(48,164,108,0)}}
+/* entrée en cascade */
+.view.active > *{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+.view.active > *:nth-child(2){animation-delay:.05s}.view.active > *:nth-child(3){animation-delay:.1s}.view.active > *:nth-child(4){animation-delay:.15s}.view.active > *:nth-child(5){animation-delay:.2s}.view.active > *:nth-child(6){animation-delay:.25s}.view.active > *:nth-child(7){animation-delay:.3s}.view.active > *:nth-child(8){animation-delay:.35s}
+@keyframes rise{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+.favstrip button{animation:chipIn .5s cubic-bezier(.34,1.56,.64,1) both}
+.favstrip button:nth-child(2){animation-delay:.06s}.favstrip button:nth-child(3){animation-delay:.12s}.favstrip button:nth-child(4){animation-delay:.18s}.favstrip button:nth-child(5){animation-delay:.24s}
+@keyframes chipIn{from{opacity:0;transform:translateX(24px) scale(.9)}to{opacity:1;transform:none}}
+/* barre du bas en verre, onglet actif avec pastille */
+nav{background:rgba(15,15,25,.55)!important;border-top:1px solid var(--glass-line)!important}
+@media (prefers-color-scheme: light){nav{background:rgba(255,255,255,.6)!important}}
+nav button{transition:color .2s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+nav button.active{transform:translateY(-2px)}
+nav button.active svg{filter:drop-shadow(0 0 8px var(--accent))}
+/* message en haut : arrivée ressort */
+.toast{transition:transform .45s cubic-bezier(.34,1.56,.64,1)!important;backdrop-filter:blur(14px);background:rgba(20,20,30,.85)!important;color:#fff!important;border:1px solid var(--glass-line)}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header>
+  <div class="clock" aria-label="Heure"><b id="clockTime">--:--</b><small id="clockDate"></small></div>
+  <div class="status" aria-live="polite"><span class="dot" id="dot"></span><span id="statusTxt">Player</span></div>
+</header>
+
+<main>
+  <!-- TÉLÉCOMMANDE -->
+  <section class="view active" id="v-remote" aria-label="Télécommande">
+    <div class="row r4 min-only">
+      <button class="k power" data-key="power" aria-label="Marche / veille"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
+      <button class="k" data-key="back" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button class="k" data-key="home" aria-label="Accueil Free"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+      <button class="k" data-key="tv">TV</button>
+    </div>
+    <div class="row r4 full-only">
+      <button class="k power" data-key="power" aria-label="Marche / veille"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg></button>
+      <button class="k" data-key="tv">TV</button>
+      <button class="k" data-key="home" aria-label="Accueil Free"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+      <button class="k" data-key="mute" aria-label="Couper le son"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button>
+    </div>
+
+    <div class="dpad">
+      <button class="up" data-key="up" data-hold="repeat" aria-label="Haut"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="left" data-key="left" data-hold="repeat" aria-label="Gauche"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="okb" data-key="ok">OK</button>
+      <button class="right" data-key="right" data-hold="repeat" aria-label="Droite"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="down" data-key="down" data-hold="repeat" aria-label="Bas"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+
+    <div class="row r3 full-only">
+      <button class="k" data-key="back" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button class="k" data-key="info">Info</button>
+      <button class="k" data-key="epg">Guide</button>
+    </div>
+
+    <div class="microw min-only">
+      <button class="k recb" data-key="rec" aria-label="Enregistrer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/></svg></button>
+      <button class="mic" id="micBtn" aria-label="Commande vocale"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg><span class="waves" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span><span id="micTxt">Parler</span></button>
+    </div>
+
+    <div class="rockers">
+      <div class="rocker">
+        <button data-key="vol_inc" data-hold="repeat" aria-label="Volume plus">+</button>
+        <span>Vol</span>
+        <button data-key="vol_dec" data-hold="repeat" aria-label="Volume moins">−</button>
+      </div>
+      <div class="mid">
+        <button class="k" id="openNumpad"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="1"/><circle cx="12" cy="6" r="1"/><circle cx="18" cy="6" r="1"/><circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/><circle cx="12" cy="18" r="1"/></svg>123</button>
+        <button class="k" data-key="mute" aria-label="Couper le son"><svg viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></button>
+      </div>
+      <div class="rocker">
+        <button data-key="prgm_inc" data-hold="repeat" aria-label="Chaîne suivante">⌃</button>
+        <span>Ch</span>
+        <button data-key="prgm_dec" data-hold="repeat" aria-label="Chaîne précédente">⌄</button>
+      </div>
+    </div>
+
+    <div class="row r6 full-only">
+      <button class="k" data-key="prev" aria-label="Précédent"><svg viewBox="0 0 24 24"><path d="M6 5v14"/><path d="M18 6l-9 6 9 6z"/></svg></button>
+      <button class="k" data-key="bwd" aria-label="Retour rapide"><svg viewBox="0 0 24 24"><path d="M11 6l-7 6 7 6z"/><path d="M20 6l-7 6 7 6z"/></svg></button>
+      <button class="k" data-key="play" aria-label="Lecture / pause"><svg viewBox="0 0 24 24"><path d="M5 5l8 7-8 7z"/><path d="M16 5v14M20 5v14"/></svg></button>
+      <button class="k" data-key="fwd" aria-label="Avance rapide"><svg viewBox="0 0 24 24"><path d="M4 6l7 6-7 6z"/><path d="M13 6l7 6-7 6z"/></svg></button>
+      <button class="k" data-key="next" aria-label="Suivant"><svg viewBox="0 0 24 24"><path d="M18 5v14"/><path d="M6 6l9 6-9 6z"/></svg></button>
+      <button class="k" data-key="rec" aria-label="Enregistrer" style="color:var(--danger)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg></button>
+    </div>
+
+    <div class="colors full-only">
+      <button data-key="red" style="background:#e5484d" aria-label="Rouge"></button>
+      <button data-key="green" style="background:#30a46c" aria-label="Vert"></button>
+      <button data-key="yellow" style="background:#f5c518" aria-label="Jaune"></button>
+      <button data-key="blue" style="background:#3e63dd" aria-label="Bleu"></button>
+    </div>
+    <div class="favstrip min-only" id="favStrip" aria-label="Chaînes favorites"></div>
+    <p class="hint full-only" style="text-align:center">Appui long = appui long sur la vraie télécommande. Les flèches, le volume et les chaînes se répètent si tu restes appuyé.</p>
+  </section>
+
+  <!-- CHAÎNES -->
+  <section class="view" id="v-channels" aria-label="Chaînes favorites">
+    <div class="section-head"><h2>Mes chaînes</h2><button class="chip" data-edit-toggle="channels">Modifier</button></div>
+    <div class="grid" id="channelGrid"></div>
+    <p class="hint">Touche une chaîne pour y aller. En mode « Modifier », touche-la pour la renommer, la déplacer ou la supprimer.</p>
+  </section>
+
+  <!-- APPLIS -->
+  <section class="view" id="v-apps" aria-label="Applis favorites">
+    <div class="section-head"><h2>Mes applis</h2><button class="chip" data-edit-toggle="apps">Modifier</button></div>
+    <div class="grid" id="appGrid"></div>
+    <p class="hint">Une appli = une suite de touches rejouée automatiquement (par ex. Accueil, puis flèches, puis OK). Le plus simple : crée l'appli, choisis « Enregistrer », fais le chemin avec la télécommande, puis « Terminer ».</p>
+  </section>
+
+  <!-- RÉGLAGES -->
+  <section class="view" id="v-settings" aria-label="Réglages">
+    <div class="card">
+      <h3>Connexion au Player</h3>
+      <label class="field">Code télécommande réseau (8 chiffres)
+        <input id="sCode" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="ex. 12345678">
+      </label>
+      <label class="field">Adresse du Player
+        <input id="sHost" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hd1.freebox.fr ou 192.168.1.x">
+      </label>
+      <div class="btns">
+        <button class="btn primary" id="sTest">Tester (touche Info)</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Affichage</h3>
+      <div class="seg" id="sLayout">
+        <button data-layout="full">Complet</button>
+        <button data-layout="epure">Épuré</button>
+      </div>
+      <p class="help" style="margin:0">Épuré : l'heure en grand, l'essentiel des touches, le volume prédéfini et tes chaînes favorites en bas. Toutes les autres touches restent en mode Complet.</p>
+    </div>
+    <div class="card">
+      <h3>Diagnostic</h3>
+      <div class="help" id="diagOut" style="margin-bottom:12px">…</div>
+      <div class="btns">
+        <button class="btn" id="dRefresh">Actualiser</button>
+        <button class="btn" id="dDirect">Test direct dans Chrome</button>
+      </div>
+      <p class="help" style="margin-bottom:0">« Test direct » ouvre la commande Info dans un onglet. Si le bandeau Info s'affiche sur la TV, le Player et le code sont bons : le blocage vient alors de Chrome.</p>
+    </div>
+    <div class="card">
+      <h3>Confort</h3>
+      <label class="field">Pause entre les chiffres d'une chaîne
+        <select id="sDigitDelay">
+          <option value="150">Rapide (0,15 s)</option>
+          <option value="300">Normal (0,3 s)</option>
+          <option value="600">Lent (0,6 s)</option>
+        </select>
+      </label>
+      <div class="switch"><span>Vibration au toucher</span><input type="checkbox" id="sHaptic"></div>
+    </div>
+    <div class="card">
+      <h3>Sauvegarde</h3>
+      <p class="help" style="margin-top:0">Tes réglages, chaînes et applis sont gardés sur ce téléphone. Exporte-les pour les garder de côté ou les copier sur un autre appareil.</p>
+      <div class="btns">
+        <button class="btn" id="sExport">Exporter</button>
+        <button class="btn" id="sImport">Importer</button>
+      </div>
+      <input type="file" id="sImportFile" accept="application/json,.json" hidden>
+    </div>
+    <div class="card help">
+      <h3 style="color:var(--text)">Où trouver le code ?</h3>
+      <ol>
+        <li>Sur la TV, ouvre le menu du Player (touche Free).</li>
+        <li>Va dans <b>Réglages → Système → Informations Freebox Player et Server</b>.</li>
+        <li>Note le <b>Code télécommande réseau</b> (8 chiffres).</li>
+      </ol>
+      <p>Le téléphone doit être connecté au <b>Wi-Fi de la Freebox</b>.</p>
+      <p>Si rien ne se passe avec <b>hd1.freebox.fr</b> (cas fréquent avec la Protection avancée d'Android), mets l'<b>adresse IP</b> du Player, du type 192.168.1.12 (Freebox OS → Périphériques réseau → Freebox Player). Pas l'adresse MAC.</p>
+      <p>Au premier envoi : si Android propose « Se connecter aux appareils à proximité », touche Continuer → <b>Autorisations → Appareils à proximité → Autoriser</b>, reviens et recharge. Puis réponds <b>Autoriser</b> à la question de Chrome sur le réseau local.</p>
+    </div>
+  </section>
+</main>
+
+<div class="recbar" id="recbar"><span class="pulse"></span><span class="txt" id="recTxt">Enregistrement…</span><button id="recCancel">Annuler</button><button id="recDone">Terminer</button></div>
+
+<nav>
+  <button data-view="remote" class="active"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="4"/><circle cx="12" cy="8" r="2"/><path d="M10 14h.01M14 14h.01M10 17h.01M14 17h.01"/></svg>Télécommande</button>
+  <button data-view="channels"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="3"/><path d="M8 2l4 4 4-4"/></svg>Chaînes</button>
+  <button data-view="apps"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Applis</button>
+  <button data-view="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Réglages</button>
+</nav>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- Pavé numérique -->
+<div class="sheet" id="numpadSheet" role="dialog" aria-label="Pavé numérique">
+  <div class="grab"></div>
+  <div class="numpad">
+    <button class="k" data-key="1">1</button><button class="k" data-key="2">2</button><button class="k" data-key="3">3</button>
+    <button class="k" data-key="4">4</button><button class="k" data-key="5">5</button><button class="k" data-key="6">6</button>
+    <button class="k" data-key="7">7</button><button class="k" data-key="8">8</button><button class="k" data-key="9">9</button>
+    <button class="k" data-key="list" style="font-size:14px">Liste</button><button class="k" data-key="0">0</button><button class="k" data-key="ok" style="font-size:16px">OK</button>
+  </div>
+</div>
+
+<!-- Édition chaîne -->
+<div class="sheet" id="channelSheet" role="dialog" aria-label="Chaîne">
+  <div class="grab"></div>
+  <h3 id="chTitle">Nouvelle chaîne</h3>
+  <label class="field">Nom<input id="chName" placeholder="ex. France 2" autocomplete="off"></label>
+  <label class="field">Numéro sur la Freebox<input id="chNum" inputmode="numeric" placeholder="ex. 2" autocomplete="off"></label>
+  <div class="help">Couleur</div>
+  <div class="swatches" id="chSwatches"></div>
+  <div class="btns" style="margin-bottom:10px">
+    <button class="btn" id="chUp">↑ Avant</button>
+    <button class="btn" id="chDown">↓ Après</button>
+  </div>
+  <div class="btns">
+    <button class="btn danger" id="chDelete">Supprimer</button>
+    <button class="btn primary" id="chSave">Enregistrer</button>
+  </div>
+</div>
+
+<!-- Édition appli -->
+<div class="sheet" id="appSheet" role="dialog" aria-label="Appli">
+  <div class="grab"></div>
+  <h3 id="apTitle">Nouvelle appli</h3>
+  <div class="presets" id="apPresets"></div>
+  <label class="field">Nom<input id="apName" placeholder="ex. YouTube" autocomplete="off"></label>
+  <div class="help">Couleur</div>
+  <div class="swatches" id="apSwatches"></div>
+  <div class="help" style="margin-bottom:8px">Suite de touches (pause en secondes après chaque touche)</div>
+  <ul class="steps" id="apSteps"></ul>
+  <div class="stepadd">
+    <select id="apKeySel" aria-label="Touche à ajouter"></select>
+    <button class="btn" id="apAddStep">Ajouter</button>
+  </div>
+  <div class="btns" style="margin-bottom:10px">
+    <button class="btn" id="apRecord">● Enregistrer avec la télécommande</button>
+  </div>
+  <div class="btns" style="margin-bottom:10px">
+    <button class="btn" id="apTry">Essayer</button>
+    <button class="btn" id="apUp">↑</button>
+    <button class="btn" id="apDown">↓</button>
+  </div>
+  <div class="btns">
+    <button class="btn danger" id="apDelete">Supprimer</button>
+    <button class="btn primary" id="apSave">Enregistrer</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Données ---------- */
+const STORE_KEY = 'freebox-remote-v1';
+const COLORS = ['#e5484d','#f76b15','#f5a524','#30a46c','#12a594','#0090ff','#3e63dd','#8e4ec6','#d6409f','#5b5f6b'];
+const KEY_LABELS = {
+  power:'Marche/veille', tv:'TV', home:'Accueil', mute:'Muet', up:'Haut', down:'Bas', left:'Gauche', right:'Droite', ok:'OK',
+  back:'Retour', info:'Info', options:'Options', epg:'Guide', vol_inc:'Volume +', vol_dec:'Volume −', prgm_inc:'Chaîne +',
+  prgm_dec:'Chaîne −', swap:'Chaîne précédente', list:'Liste', prev:'Précédent', bwd:'Retour rapide', play:'Lecture/pause',
+  fwd:'Avance rapide', next:'Suivant', rec:'Enregistrer', red:'Rouge', green:'Vert', yellow:'Jaune', blue:'Bleu',
+  media:'Médias', mail:'Mail', help:'Aide', pip:'PiP', youtube:'Touche YouTube (si gérée)', netflix:'Touche Netflix (si gérée)',
+  0:'0',1:'1',2:'2',3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9'
+};
+const APP_PRESETS = [
+  {name:'YouTube', color:'#e5484d'}, {name:'Netflix', color:'#b4232a'}, {name:'Prime Video', color:'#0090ff'},
+  {name:'Disney+', color:'#3e63dd'}, {name:'Canal+', color:'#5b5f6b'}, {name:'Spotify', color:'#30a46c'},
+  {name:'France.tv', color:'#8e4ec6'}, {name:'Replay', color:'#f76b15'}
+];
+const DEFAULTS = {
+  settings:{code:'', host:'hd1.freebox.fr', digitDelay:300, haptic:true, layout:'full'},
+  channels:[
+    {id:'c1',name:'TF1',num:'1',color:'#0090ff'},
+    {id:'c2',name:'France 2',num:'2',color:'#e5484d'},
+    {id:'c3',name:'France 3',num:'3',color:'#3e63dd'},
+    {id:'c5',name:'France 5',num:'5',color:'#30a46c'},
+    {id:'c6',name:'M6',num:'6',color:'#5b5f6b'},
+    {id:'c7',name:'Arte',num:'7',color:'#f76b15'}
+  ],
+  apps:[
+    {id:'a1',name:'YouTube',color:'#e5484d',steps:[{key:'youtube',long:false,wait:0}]}
+  ]
+};
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const d = JSON.parse(raw);
+      return {settings:{...DEFAULTS.settings,...(d.settings||{})}, channels:Array.isArray(d.channels)?d.channels:[], apps:Array.isArray(d.apps)?d.apps:[]};
+    }
+  }catch(e){}
+  return structuredClone(DEFAULTS);
+}
+let state = load();
+// v3 : l'écran épuré validé devient l'affichage par défaut (une seule fois)
+if(state.settings.layoutV !== 3){ state.settings.layout = 'epure'; state.settings.layoutV = 3; }
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }
+const uid = () => Math.random().toString(36).slice(2,9);
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- Toast / statut ---------- */
+let toastT;
+function toast(msg, ms=2600){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms);
+}
+function setStatus(ok, txt){
+  $('#dot').className = 'dot ' + (ok===true?'ok':ok===false?'err':'');
+  $('#statusTxt').textContent = txt || (ok===true?'Connecté':ok===false?'Hors ligne':'Player');
+}
+
+/* ---------- Envoi des touches au Player ---------- */
+// API du Player Revolution : http://<player>/pub/remote_control?code=XXXXXXXX&key=<touche>[&long=true]
+// Depuis une page https, Chrome autorise l'appel http vers le réseau local
+// grâce à « Local Network Access » (option targetAddressSpace + autorisation de l'utilisateur).
+function buildUrl(key, long){
+  const s = state.settings;
+  const host = (s.host || 'hd1.freebox.fr').trim().replace(/^https?:\/\//,'').replace(/\/+$/,'');
+  return `http://${host}/pub/remote_control?code=${encodeURIComponent(s.code.trim())}&key=${encodeURIComponent(key)}${long?'&long=true':''}`;
+}
+// On annonce à Chrome, avant la résolution DNS, que la cible est sur le réseau local :
+// c'est ce qui autorise un appel http depuis une page https (Local Network Access).
+function addressSpace(){
+  const h = (state.settings.host || '').trim().replace(/^https?:\/\//,'').replace(/[:/].*$/,'').toLowerCase();
+  return (h === 'localhost' || /^127\./.test(h)) ? 'loopback' : 'local';
+}
+let failStreak = 0, lastError = '';
+async function rawSend(key, long){
+  const url = buildUrl(key, long);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 3500);
+  const opts = {mode:'no-cors', cache:'no-store', signal:ctrl.signal};
+  opts.targetAddressSpace = addressSpace();
+  try{
+    await fetch(url, opts);
+    failStreak = 0; setStatus(true); return true;
+  }catch(e){
+    // Plan B si l'appel a été refusé avant de partir : simple requête image.
+    // (Pas de plan B après un délai dépassé, pour ne pas envoyer la touche deux fois.)
+    if(e.name !== 'AbortError'){
+      try{ const img = new Image(); img.referrerPolicy = 'no-referrer'; img.src = url + '&_=' + Date.now(); }catch(_){}
+    }
+    lastError = `${e.name}: ${e.message}`; failStreak++; setStatus(false); renderDiag();
+    if(failStreak === 1 || failStreak % 5 === 0){
+      toast(e.name === 'AbortError' ? 'Le Player ne répond pas. Es-tu sur le Wi-Fi de la Freebox ?' : 'Envoi bloqué : vérifie l’adresse du Player et l’autorisation « réseau local ».', 4200);
+    }
+    return false;
+  }finally{ clearTimeout(timer); }
+}
+// File d'attente : les touches partent dans l'ordre, une à la fois.
+let queue = Promise.resolve();
+function send(key, {long=false}={}){
+  if(!state.settings.code.trim()){
+    toast('Ajoute d’abord ton code télécommande dans Réglages.');
+    showView('settings'); $('#sCode').focus();
+    return Promise.resolve(false);
+  }
+  if(recording) recordStep(key, long);
+  queue = queue.then(() => rawSend(key, long));
+  return queue;
+}
+function haptic(){ if(state.settings.haptic && navigator.vibrate) try{ navigator.vibrate(12); }catch(e){} }
+
+/* ---------- Gestion des appuis (court / long / répétition) ---------- */
+const LONG_MS = 550, REPEAT_DELAY = 420, REPEAT_EVERY = 170;
+function bindKeys(root){
+  $$('[data-key]', root).forEach(btn => {
+    if(btn.dataset.bound) return; btn.dataset.bound = '1';
+    const key = btn.dataset.key, repeat = btn.dataset.hold === 'repeat';
+    let longT, repT, fired = false, active = false;
+    const start = e => {
+      e.preventDefault(); active = true; fired = false; btn.classList.add('pressed'); haptic();
+      if(repeat){
+        send(key); fired = true;
+        longT = setTimeout(() => { repT = setInterval(() => { send(key); }, REPEAT_EVERY); }, REPEAT_DELAY);
+      }else{
+        longT = setTimeout(() => { fired = true; haptic(); send(key, {long:true}); }, LONG_MS);
+      }
+    };
+    const end = e => {
+      if(!active) return; active = false;
+      clearTimeout(longT); clearInterval(repT); btn.classList.remove('pressed');
+      if(!fired && e.type !== 'pointercancel') send(key);
+    };
+    btn.addEventListener('pointerdown', start);
+    btn.addEventListener('pointerup', end);
+    btn.addEventListener('pointerleave', end);
+    btn.addEventListener('pointercancel', end);
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+  });
+}
+bindKeys(document);
+
+/* ---------- Commande vocale ---------- */
+// Reconnaissance vocale de Chrome (le texte est transcrit par le service de Google), puis traduction en touches.
+const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const compact = t => norm(t).replace(/ /g, '');
+const NUM_WORDS = {zero:0,un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,'dix sept':17,'dix huit':18,'dix neuf':19,vingt:20,trente:30,quarante:40,cinquante:50};
+function wordsToDigits(t){
+  let out = ' ' + t + ' ';
+  for(const w of Object.keys(NUM_WORDS).sort((a,b) => b.length - a.length)) out = out.replace(new RegExp(' ' + w + ' ', 'g'), ` ${NUM_WORDS[w]} `);
+  return out.trim();
+}
+async function pressTimes(key, n){ for(let i = 0; i < n; i++){ await send(key); await sleep(400); } }
+function findByName(list, t){
+  const c = compact(t);
+  return list.filter(x => compact(x.name).length > 1 && c.includes(compact(x.name)))
+             .sort((a,b) => compact(b.name).length - compact(a.name).length)[0];
+}
+// Renvoie {label, run} ou null
+function parseVoice(raw){
+  const t = wordsToDigits(norm(raw));
+  const has = re => re.test(t);
+  const num = (t.match(/\b(\d{1,4})\b/) || [])[1];
+  const n = num ? Math.min(20, +num) : 3;
+  if(has(/\b(eteins|eteint|eteindre|allume|veille)\b/)) return {label:'Marche / veille', run:() => send('power')};
+  if(has(/\benregistr/)) return {label:'Enregistrement', run:() => send('rec')};
+  if(has(/\b(pause|lecture|reprend|reprends|play)\b/)) return {label:'Lecture / pause', run:() => send('play')};
+  if(has(/\b(avance|avancer)\b/)) return {label:'Avance rapide', run:() => send('fwd')};
+  if(has(/\b(recule|reculer|rembobine)\b/)) return {label:'Retour rapide', run:() => send('bwd')};
+  if(has(/\b(coupe|couper|mute|muet|silence|remets le son|remet le son)\b/)) return {label:'Muet', run:() => send('mute')};
+  if(has(/\b(monte|monter|augmente|plus fort)\b/)) return {label:`Volume + (${n})`, run:() => pressTimes('vol_inc', n)};
+  if(has(/\b(baisse|baisser|diminue|moins fort)\b/)) return {label:`Volume − (${n})`, run:() => pressTimes('vol_dec', n)};
+  if(has(/\bchaine (suivante|d apres)\b/)) return {label:'Chaîne suivante', run:() => send('prgm_inc')};
+  if(has(/\bchaine (precedente|d avant)\b/)) return {label:'Chaîne précédente', run:() => send('prgm_dec')};
+  if(has(/\b(accueil|menu)\b/)) return {label:'Accueil', run:() => send('home')};
+  if(has(/\bretour\b/)) return {label:'Retour', run:() => send('back')};
+  if(has(/\b(guide|programme)\b/)) return {label:'Guide', run:() => send('epg')};
+  // Applis puis chaînes favorites, par leur nom
+  const app = findByName(state.apps, t);
+  if(app) return {label:`Appli ${app.name}`, run:() => runApp(app)};
+  const ch = findByName(state.channels, t.replace(/\b(mets|met|mettre|lance|ouvre|va sur|zappe sur|la|le|sur)\b/g, ' '));
+  if(ch) return {label:`${ch.name} (${ch.num})`, run:() => zap(ch)};
+  if(num) return {label:`Chaîne ${num}`, run:() => zap({name:`chaîne ${num}`, num})};
+  if(has(/\b(tele|tv|direct)\b/)) return {label:'TV en direct', run:() => send('tv')};
+  return null;
+}
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function micState(on){ const b = $('#micBtn'); if(!b) return; b.classList.toggle('listening', on); $('#micTxt').textContent = on ? 'Écoute…' : 'Parler'; }
+function startVoice(){
+  if(!SR){ toast('La commande vocale n’est pas disponible dans ce navigateur. Utilise Chrome.', 4000); return; }
+  if(rec){ try{ rec.abort(); }catch(e){} rec = null; micState(false); return; }
+  haptic();
+  rec = new SR(); rec.lang = 'fr-FR'; rec.interimResults = false; rec.maxAlternatives = 3;
+  let handled = false;
+  rec.onresult = e => {
+    handled = true;
+    const alts = [...e.results[0]].map(a => a.transcript);
+    let cmd = null, heard = alts[0];
+    for(const a of alts){ cmd = parseVoice(a); if(cmd){ heard = a; break; } }
+    if(cmd){ toast(`« ${heard} » → ${cmd.label}`, 2500); cmd.run(); }
+    else toast(`« ${heard} » : je n’ai pas compris.`, 3500);
+  };
+  rec.onerror = e => {
+    handled = true;
+    toast(e.error === 'not-allowed' ? 'Micro refusé. Autorise le micro pour ce site dans Chrome.' : e.error === 'no-speech' ? 'Je n’ai rien entendu.' : `Erreur micro : ${e.error}`, 3500);
+  };
+  rec.onend = () => { rec = null; micState(false); if(!handled) toast('Je n’ai rien entendu.'); };
+  try{ rec.start(); micState(true); }catch(e){ rec = null; micState(false); toast('Impossible de démarrer le micro.'); }
+}
+$('#micBtn').addEventListener('click', startVoice);
+
+/* ---------- Heure ---------- */
+function tick(){
+  const d = new Date();
+  $('#clockTime').textContent = d.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+  const ds = d.toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+  $('#clockDate').textContent = ds.charAt(0).toUpperCase() + ds.slice(1);
+}
+tick(); setInterval(tick, 5000);
+document.addEventListener('visibilitychange', () => { if(!document.hidden) tick(); });
+
+/* ---------- Mise en page ---------- */
+function applyLayout(){
+  document.body.classList.toggle('epure', state.settings.layout === 'epure');
+  $$('#sLayout button').forEach(b => b.classList.toggle('on', b.dataset.layout === state.settings.layout));
+}
+$$('#sLayout button').forEach(b => b.addEventListener('click', () => { state.settings.layout = b.dataset.layout; save(); applyLayout(); }));
+function renderFavStrip(){
+  const el = $('#favStrip');
+  el.innerHTML = state.channels.map(c => `<button data-id="${c.id}"><span class="badge" style="background:${esc(c.color)}">${esc(c.num)}</span>${esc(c.name)}</button>`).join('');
+  $$('button', el).forEach(b => b.addEventListener('click', () => zap(state.channels.find(x => x.id === b.dataset.id))));
+}
+
+/* ---------- Navigation ---------- */
+function showView(name){
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + name));
+  $$('nav button').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  $('main').scrollTop = 0;
+  try{ sessionStorage.setItem('view', name); }catch(e){}
+}
+$$('nav button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+
+/* ---------- Feuilles ---------- */
+let openSheetEl = null;
+function openSheet(el){ closeSheet(); openSheetEl = el; el.classList.add('open'); $('#scrim').classList.add('open'); }
+function closeSheet(){ if(openSheetEl) openSheetEl.classList.remove('open'); openSheetEl = null; $('#scrim').classList.remove('open'); }
+$('#scrim').addEventListener('click', closeSheet);
+$('#openNumpad').addEventListener('click', () => openSheet($('#numpadSheet')));
+
+function renderSwatches(container, selected, onPick){
+  container.innerHTML = COLORS.map(c => `<button type="button" style="background:${c}" data-c="${c}" class="${c===selected?'sel':''}" aria-label="Couleur"></button>`).join('');
+  $$('button', container).forEach(b => b.addEventListener('click', () => {
+    $$('button', container).forEach(x => x.classList.remove('sel')); b.classList.add('sel'); onPick(b.dataset.c);
+  }));
+}
+const initials = name => {
+  const w = String(name).trim().split(/\s+/).filter(Boolean);
+  if(!w.length) return '?';
+  return (w.length === 1 ? w[0][0] : w[0][0] + w[1][0]).toUpperCase();
+};
+
+/* ---------- Chaînes ---------- */
+const editing = {channels:false, apps:false};
+$$('[data-edit-toggle]').forEach(b => b.addEventListener('click', () => {
+  const k = b.dataset.editToggle; editing[k] = !editing[k];
+  b.textContent = editing[k] ? 'Terminé' : 'Modifier'; b.classList.toggle('accent', editing[k]);
+  k === 'channels' ? renderChannels() : renderApps();
+}));
+const editIcon = '<span class="edit-dot"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span>';
+
+function renderChannels(){
+  renderFavStrip();
+  const g = $('#channelGrid'); g.classList.toggle('editing', editing.channels);
+  g.innerHTML = state.channels.map(c => `
+    <button class="tile" data-id="${c.id}">
+      ${editIcon}
+      <span class="badge" style="background:${esc(c.color)}">${esc(c.num)}</span>
+      <span class="name">${esc(c.name)}</span>
+    </button>`).join('') + `<button class="tile add" id="addChannel"><span style="font-size:28px">+</span><span class="name">Ajouter</span></button>`;
+  $$('.tile[data-id]', g).forEach(t => t.addEventListener('click', () => {
+    const c = state.channels.find(x => x.id === t.dataset.id);
+    editing.channels ? editChannel(c) : zap(c);
+  }));
+  $('#addChannel').addEventListener('click', () => editChannel(null));
+}
+async function zap(c){
+  haptic();
+  const digits = String(c.num).replace(/\D/g,'');
+  if(!digits){ toast('Cette chaîne n’a pas de numéro.'); return; }
+  toast(`→ ${c.name} (${digits})`, 1500);
+  for(let i = 0; i < digits.length; i++){
+    const ok = await send(digits[i]);
+    if(ok === false && !state.settings.code.trim()) return;
+    if(i < digits.length - 1) await sleep(state.settings.digitDelay);
+  }
+}
+let chEdit = null;
+function editChannel(c){
+  chEdit = c ? {...c} : {id:uid(), name:'', num:'', color:COLORS[5], _new:true};
+  $('#chTitle').textContent = c ? 'Modifier la chaîne' : 'Nouvelle chaîne';
+  $('#chName').value = chEdit.name; $('#chNum').value = chEdit.num;
+  renderSwatches($('#chSwatches'), chEdit.color, col => chEdit.color = col);
+  $('#chDelete').style.display = c ? '' : 'none';
+  $('#chUp').parentElement.style.display = c ? '' : 'none';
+  openSheet($('#channelSheet'));
+}
+$('#chSave').addEventListener('click', () => {
+  const name = $('#chName').value.trim(), num = $('#chNum').value.replace(/\D/g,'');
+  if(!name || !num){ toast('Indique un nom et un numéro.'); return; }
+  const item = {id:chEdit.id, name, num, color:chEdit.color};
+  const i = state.channels.findIndex(x => x.id === item.id);
+  i >= 0 ? state.channels[i] = item : state.channels.push(item);
+  save(); renderChannels(); closeSheet();
+});
+$('#chDelete').addEventListener('click', () => {
+  state.channels = state.channels.filter(x => x.id !== chEdit.id); save(); renderChannels(); closeSheet();
+});
+function move(list, id, dir){
+  const i = list.findIndex(x => x.id === id), j = i + dir;
+  if(i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]]; save();
+}
+$('#chUp').addEventListener('click', () => { move(state.channels, chEdit.id, -1); renderChannels(); });
+$('#chDown').addEventListener('click', () => { move(state.channels, chEdit.id, 1); renderChannels(); });
+
+/* ---------- Applis (macros) ---------- */
+function renderApps(){
+  const g = $('#appGrid'); g.classList.toggle('editing', editing.apps);
+  g.innerHTML = state.apps.map(a => `
+    <button class="tile" data-id="${a.id}">
+      ${editIcon}
+      <span class="badge" style="background:${esc(a.color)}">${esc(initials(a.name))}</span>
+      <span class="name">${esc(a.name)}</span>
+      <span class="num">${a.steps.length} touche${a.steps.length>1?'s':''}</span>
+    </button>`).join('') + `<button class="tile add" id="addApp"><span style="font-size:28px">+</span><span class="name">Ajouter</span></button>`;
+  $$('.tile[data-id]', g).forEach(t => t.addEventListener('click', () => {
+    const a = state.apps.find(x => x.id === t.dataset.id);
+    editing.apps ? editApp(a) : runApp(a);
+  }));
+  $('#addApp').addEventListener('click', () => editApp(null));
+}
+let running = false;
+async function runApp(a){
+  if(running) return;
+  if(!a.steps.length){ toast('Cette appli n’a pas encore de touches. Passe en « Modifier ».'); return; }
+  running = true; haptic(); toast(`Lancement de ${a.name}…`, 1800);
+  try{
+    for(const s of a.steps){
+      const ok = await send(s.key, {long:!!s.long});
+      if(ok === false && !state.settings.code.trim()) break;
+      await sleep(Math.max(150, Number(s.wait) || 0));
+    }
+  }finally{ running = false; }
+}
+let apEdit = null;
+function editApp(a){
+  apEdit = a ? structuredClone(a) : {id:uid(), name:'', color:COLORS[0], steps:[], _new:true};
+  $('#apTitle').textContent = a ? 'Modifier l’appli' : 'Nouvelle appli';
+  $('#apName').value = apEdit.name;
+  $('#apPresets').style.display = a ? 'none' : '';
+  $('#apDelete').style.display = a ? '' : 'none';
+  $('#apUp').style.display = $('#apDown').style.display = a ? '' : 'none';
+  renderSwatches($('#apSwatches'), apEdit.color, col => apEdit.color = col);
+  renderSteps();
+  openSheet($('#appSheet'));
+}
+$('#apPresets').innerHTML = APP_PRESETS.map((p,i) => `<button class="chip" data-i="${i}">${esc(p.name)}</button>`).join('');
+$$('#apPresets .chip').forEach(b => b.addEventListener('click', () => {
+  const p = APP_PRESETS[b.dataset.i]; $('#apName').value = p.name; apEdit.color = p.color;
+  renderSwatches($('#apSwatches'), p.color, col => apEdit.color = col);
+}));
+const KEY_ORDER = ['home','up','down','left','right','ok','back','info','options','epg','tv','list','media','power','mute','vol_inc','vol_dec','prgm_inc','prgm_dec','swap','play','prev','bwd','fwd','next','rec','red','green','yellow','blue','1','2','3','4','5','6','7','8','9','0','mail','help','pip','youtube','netflix'];
+$('#apKeySel').innerHTML = KEY_ORDER.map(k => [k, KEY_LABELS[k]]).map(([k,l]) => `<option value="${k}">${esc(l)}</option>`).join('');
+function renderSteps(){
+  const ul = $('#apSteps');
+  if(!apEdit.steps.length){ ul.innerHTML = '<li style="justify-content:center;color:var(--muted)">Aucune touche pour l’instant</li>'; return; }
+  ul.innerHTML = apEdit.steps.map((s,i) => `
+    <li data-i="${i}">
+      <span class="kname">${i+1}. ${esc(KEY_LABELS[s.key] || s.key)}${s.long?' (long)':''}</span>
+      <input type="number" min="0" max="20" step="0.1" value="${(s.wait/1000).toFixed(1)}" aria-label="Pause en secondes">
+      <button data-act="del" aria-label="Retirer">✕</button>
+    </li>`).join('');
+  $$('li', ul).forEach(li => {
+    const i = +li.dataset.i;
+    $('input', li).addEventListener('change', e => { apEdit.steps[i].wait = Math.round(Math.max(0, +e.target.value || 0) * 1000); });
+    $('[data-act=del]', li).addEventListener('click', () => { apEdit.steps.splice(i,1); renderSteps(); });
+  });
+}
+$('#apAddStep').addEventListener('click', () => { apEdit.steps.push({key:$('#apKeySel').value, long:false, wait:600}); renderSteps(); });
+function commitApp(){
+  const name = $('#apName').value.trim() || 'Appli';
+  const item = {id:apEdit.id, name, color:apEdit.color, steps:apEdit.steps};
+  const i = state.apps.findIndex(x => x.id === item.id);
+  i >= 0 ? state.apps[i] = item : state.apps.push(item);
+  save(); renderApps();
+}
+$('#apSave').addEventListener('click', () => { commitApp(); closeSheet(); });
+$('#apDelete').addEventListener('click', () => { state.apps = state.apps.filter(x => x.id !== apEdit.id); save(); renderApps(); closeSheet(); });
+$('#apTry').addEventListener('click', () => runApp({...apEdit, name:$('#apName').value.trim() || 'l’appli'}));
+$('#apUp').addEventListener('click', () => { move(state.apps, apEdit.id, -1); renderApps(); });
+$('#apDown').addEventListener('click', () => { move(state.apps, apEdit.id, 1); renderApps(); });
+
+/* ---------- Enregistrement d'une séquence ---------- */
+let recording = null;
+$('#apRecord').addEventListener('click', () => {
+  apEdit.name = $('#apName').value.trim();
+  recording = {steps:[], last:0};
+  closeSheet(); showView('remote');
+  $('#recbar').classList.add('on'); updateRec();
+  toast('Fais le chemin sur la télécommande, puis « Terminer ».', 3500);
+});
+function recordStep(key, long){
+  const now = Date.now();
+  if(recording.steps.length){
+    // la pause enregistrée = temps écoulé avant la touche suivante (bornée entre 0,3 s et 8 s)
+    recording.steps[recording.steps.length-1].wait = Math.min(8000, Math.max(300, Math.round((now - recording.last)/100)*100));
+  }
+  recording.steps.push({key, long, wait:600}); recording.last = now; updateRec();
+}
+function updateRec(){ const n = recording.steps.length; $('#recTxt').textContent = `Enregistrement… ${n} touche${n>1?'s':''}`; }
+$('#recDone').addEventListener('click', () => {
+  const steps = recording.steps, draft = apEdit;
+  recording = null; $('#recbar').classList.remove('on'); showView('apps');
+  openAppDraft(draft, steps.length ? steps : draft.steps);
+  toast(steps.length ? `${steps.length} touche${steps.length>1?'s':''} enregistrée${steps.length>1?'s':''}. Pense à « Enregistrer ».` : 'Aucune touche enregistrée.');
+});
+$('#recCancel').addEventListener('click', () => {
+  const draft = apEdit; recording = null; $('#recbar').classList.remove('on'); showView('apps'); openAppDraft(draft, draft.steps);
+});
+function openAppDraft(draft, steps){
+  const exists = state.apps.some(a => a.id === draft.id);
+  editApp(exists ? state.apps.find(a => a.id === draft.id) : null);
+  apEdit.id = draft.id; apEdit.color = draft.color; apEdit.steps = steps;
+  $('#apName').value = draft.name;
+  renderSwatches($('#apSwatches'), apEdit.color, col => apEdit.color = col);
+  renderSteps();
+}
+
+/* ---------- Réglages ---------- */
+function renderSettings(){
+  const s = state.settings;
+  $('#sCode').value = s.code; $('#sHost').value = s.host;
+  $('#sDigitDelay').value = String(s.digitDelay); $('#sHaptic').checked = !!s.haptic;
+  applyLayout();
+}
+$('#sCode').addEventListener('input', e => { state.settings.code = e.target.value.replace(/\D/g,''); e.target.value = state.settings.code; save(); });
+$('#sHost').addEventListener('change', e => {
+  const v = e.target.value.trim();
+  if(/^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(v)){
+    toast('Ceci est une adresse MAC, pas une adresse IP. Il faut une adresse du type 192.168.1.12.', 5000);
+    e.target.value = state.settings.host; return;
+  }
+  state.settings.host = v || 'hd1.freebox.fr'; e.target.value = state.settings.host; save(); renderDiag();
+});
+$('#sDigitDelay').addEventListener('change', e => { state.settings.digitDelay = +e.target.value; save(); });
+$('#sHaptic').addEventListener('change', e => { state.settings.haptic = e.target.checked; save(); });
+$('#sTest').addEventListener('click', async () => {
+  const ok = await send('info');
+  if(ok) toast('Commande envoyée ✓ Le bandeau Info doit s’afficher sur la TV.');
+});
+$('#sExport').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'telecommande-sauvegarde.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
+$('#sImport').addEventListener('click', () => $('#sImportFile').click());
+$('#sImportFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    if(!d || !Array.isArray(d.channels) || !Array.isArray(d.apps)) throw 0;
+    state = {settings:{...DEFAULTS.settings,...(d.settings||{})}, channels:d.channels, apps:d.apps};
+    save(); renderAll(); toast('Sauvegarde importée ✓');
+  }catch(_){ toast('Fichier non reconnu.'); }
+  e.target.value = '';
+});
+
+
+/* ---------- Diagnostic ---------- */
+async function lnaState(){
+  if(!navigator.permissions) return 'non disponible';
+  for(const name of ['local-network-access','local-network']){
+    try{ const r = await navigator.permissions.query({name}); return r.state; }catch(e){}
+  }
+  return 'non géré par ce Chrome';
+}
+const STATE_FR = {granted:'autorisé ✓', denied:'refusé ✗', prompt:'pas encore demandé'};
+async function renderDiag(){
+  const el = $('#diagOut'); if(!el) return;
+  const m = navigator.userAgent.match(/Chrome\/(\d+)/);
+  const st = await lnaState();
+  el.innerHTML = `Version de Chrome : <b>${m ? m[1] : 'inconnue'}</b><br>`
+    + `Accès au réseau local : <b>${esc(STATE_FR[st] || st)}</b><br>`
+    + `Adresse visée : <b>${esc(buildUrl('info').replace(/code=[^&]*/,'code=••••••••'))}</b><br>`
+    + `Dernière erreur : <b>${esc(lastError || 'aucune')}</b>`;
+}
+$('#dRefresh').addEventListener('click', renderDiag);
+$('#dDirect').addEventListener('click', () => {
+  if(!state.settings.code.trim()){ toast('Saisis d’abord ton code.'); return; }
+  window.open(buildUrl('info'), '_blank', 'noopener');
+});
+
+function renderAll(){ renderChannels(); renderApps(); renderSettings(); renderDiag(); }
+renderAll();
+try{ const v = sessionStorage.getItem('view'); if(v) showView(v); }catch(e){}
+if(!state.settings.code) setStatus(null, 'Code à saisir');
+
+/* ---------- Mode hors-ligne (PWA) ---------- */
+if('serviceWorker' in navigator && location.protocol !== 'file:'){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+/* ---------- DÉMO : animations ---------- */
+// Onde au toucher
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.k, .rocker button, .dpad button, .favstrip button, .mic, nav button');
+  if(!b) return;
+  const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+  const s = document.createElement('span'); s.className = 'ripple';
+  s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d/2}px;top:${e.clientY - r.top - d/2}px`;
+  b.appendChild(s); setTimeout(() => s.remove(), 600);
+}, {passive:true});
+// Heure : seuls les chiffres qui changent glissent
+let lastTime = '', painting = false;
+function fancyClock(){
+  if(painting) return;
+  const el = $('#clockTime'), t = el.textContent;
+  if(!/\d/.test(t) || (t === lastTime && el.querySelector('span'))) return;
+  const prev = lastTime; lastTime = t; painting = true;
+  setTimeout(() => painting = false, 0);
+  el.innerHTML = [...t].map((c, i) => c === ':' ? '<span class="colon">:</span>' : (prev[i] === c ? `<span style="animation:none">${c}</span>` : `<span>${c}</span>`)).join('');
+}
+new MutationObserver(fancyClock).observe($('#clockTime'), {childList:true, characterData:true, subtree:true});
+fancyClock();
+})();
+</script>
+</body>
+</html>
