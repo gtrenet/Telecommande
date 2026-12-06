@@ -1,5 +1,5 @@
 // Garde l'appli disponible même sans réseau (les commandes, elles, vont directement au Player).
-const CACHE = 'telecommande-v6';
+const CACHE = 'telecommande-v7';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
