@@ -607,8 +607,11 @@ function setStatus(ok, txt){
 // API du Player Revolution : http://<player>/pub/remote_control?code=XXXXXXXX&key=<touche>[&long=true]
 // Depuis une page https, Chrome autorise l'appel http vers le réseau local
 // grâce à « Local Network Access » (option targetAddressSpace + autorisation de l'utilisateur).
+// Sur le Player Revolution, « Retour » = touche rouge (testé par Guillaume le 13/12/2026) : back est envoyé comme red.
+const KEY_ALIAS = { back: 'red' };
 function buildUrl(key, long){
   const s = state.settings;
+  key = KEY_ALIAS[key] || key;
   const host = (s.host || 'hd1.freebox.fr').trim().replace(/^https?:\/\//,'').replace(/\/+$/,'');
   return `http://${host}/pub/remote_control?code=${encodeURIComponent(s.code.trim())}&key=${encodeURIComponent(key)}${long?'&long=true':''}`;
 }
