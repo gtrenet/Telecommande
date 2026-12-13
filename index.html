@@ -158,6 +158,10 @@ body.epure .dpad{width:min(62vw,224px);margin:14px auto 14px}
 .microw .k.recb{grid-column:1;height:64px;border-radius:28px;color:var(--danger)}
 .microw .k.recb svg{width:22px;height:22px}
 .microw .k.recb span{color:var(--text)}
+.microw.has-pi{grid-template-columns:.8fr 1fr 1fr 1.3fr;gap:8px}
+.microw.has-pi .mic{grid-column:4}
+.microw .k.pi{height:64px;border-radius:24px;flex-direction:column;gap:2px;font-size:11px;font-weight:600}
+.microw .k.pi svg{width:20px;height:20px}
 .mic{grid-column:3;height:64px;border-radius:28px;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 40%,transparent);transition:transform .08s}
 .mic:active{transform:scale(.95)}
 .mic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -340,8 +344,10 @@ nav button.active svg{filter:drop-shadow(0 0 8px var(--accent))}
       <button class="k" data-key="epg">Guide</button>
     </div>
 
-    <div class="microw min-only">
+    <div class="microw has-pi min-only">
       <button class="k recb" data-key="rec" aria-label="Enregistrer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/></svg></button>
+      <button class="k pi" data-key="play" aria-label="Lecture / pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span>Pause</span></button>
+      <button class="k pi" data-key="info" aria-label="Info"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg><span>Info</span></button>
       <button class="mic" id="micBtn" aria-label="Commande vocale"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg><span class="waves" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></span><span id="micTxt">Parler</span></button>
     </div>
 
